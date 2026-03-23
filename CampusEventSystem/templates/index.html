@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>校园活动中心 - 首页</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 + Icons -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" />
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Vue / Axios -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+
+  <!-- 扫码库 -->
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+</head>
+
+<body>
+<div id="app">
+
+  <!-- 1. 导航栏 -->
+  <nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <span class="brand-badge"><i class="bi bi-mortarboard-fill"></i></span>
+        校园活动通
+      </a>
+
+      <div class="d-flex align-items-center" v-if="user">
+        <!-- 主行动：扫码签到（强调） -->
+        <button @click="startScanner" class="btn btn-primary btn-sm me-2 d-none d-md-inline-flex align-items-center">
+          <i class="bi bi-qr-code-scan me-1"></i> 扫码签到
+        </button>
+
+        <!-- 用户下拉 -->
+        <div class="dropdown">
+          <a class="text-decoration-none text-dark fw-bold dropdown-toggle d-flex align-items-center"
+             href="#" role="button" data-bs-toggle="dropdown">
+            <div class="user-avatar me-2">
+              [[ user.name ? user.name[0] : 'U' ]]
+            </div>
+            [[ user.name ]]
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end border-0 shadow mt-2" style="border-radius:16px;">
+            <li><h6 class="dropdown-header">[[ user.college ]]</h6></li>
+            <li><a class="dropdown-item" href="#" @click="fetchMyRegs"><i class="bi bi-person me-2"></i>个人中心</a></li>
+            <li v-if="user.role !== 'student'"><a class="dropdown-item" href="/dashboard"><i class="bi bi-speedometer2 me-2"></i>管理后台</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="#" @click="logout"><i class="bi bi-box-arrow-right me-2"></i>退出登录</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 2. Hero -->
+  <section class="hero">
+    <i class="bi bi-calendar-event hero-icon"></i>
+    <div class="container position-relative" style="z-index: 2;">
+      <div class="row align-items-center">
+        <div class="col-lg-8 hero-content">
+          <div class="hero-kpis mb-3">
+            <span class="kpi-pill"><i class="bi bi-lightning-charge-fill text-warning"></i> 今日可报名 [[ todayCount ]] 场</span>
+            <span class="kpi-pill"><i class="bi bi-fire text-warning"></i> 热门 Top [[ hotActivities.length || 0 ]]</span>
+            <span class="kpi-pill"><i class="bi bi-shield-check text-success"></i> 安全签到</span>
+          </div>
+
+          <h1 class="display-5 fw-bold mb-3 hero-title">
+            一站式校园活动中心
+          </h1>
+          <p class="lead mb-4 hero-sub">
+            搜索、报名、签到、记录足迹。把你的大学生活整理得更清晰。
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <button @click="startScanner" class="btn btn-primary">
+              <i class="bi bi-qr-code-scan me-2"></i>扫码签到
+            </button>
+            <button @click="scrollToContent" class="btn btn-outline-light">
+              <i class="bi bi-compass me-2"></i>浏览活动
+            </button>
+            <button @click="fetchMyRegs" class="btn btn-outline-light">
+              <i class="bi bi-person-circle me-2"></i>我的活动
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主体内容 -->
+  <div class="container pb-5" id="main-content">
+
+    <!-- 3. 主搜索/筛选 -->
+    <div class="search-shell">
+      <div class="search-card fade-up">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <div class="search-title"><i class="bi bi-funnel me-2"></i>快速筛选</div>
+          <div class="text-muted small fw-bold">
+            <i class="bi bi-info-circle me-1"></i> 支持：标题 / 主办方 / 分类
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-end filter-actions-row">
+          <div class="col-md-5">
+            <label class="form-label fw-bold text-muted small">关键词</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0" style="border-radius:14px 0 0 14px;">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input v-model="keyword" class="form-control border-start-0"
+                     style="border-radius:0 14px 14px 0;" placeholder="搜索活动名称、主办方..." @keyup.enter="fetchActivities">
+            </div>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label fw-bold text-muted small">排序</label>
+            <select class="form-select" v-model="sortOrder">
+              <option value="new">🆕 最新发布</option>
+              <option value="hot">🔥 热度优先</option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <button class="btn btn-ghost px-4" @click="resetFilter">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+              </button>
+              <button @click="fetchActivities" class="btn btn-primary px-4">
+                <i class="bi bi-search me-1"></i>筛选活动
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <span class="text-muted small fw-bold me-1" style="align-self:center;">分类：</span>
+          <span class="pill" :class="{active: selectedCat===''}" @click="selectCat('')">
+            <i class="bi bi-grid-3x3-gap"></i> 全部
+          </span>
+          <span v-for="c in categories" :key="c" class="pill" :class="{active: selectedCat===c}" @click="selectCat(c)">
+            <i class="bi bi-tag"></i> [[ c ]]
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills my-4 justify-content-center">
+      <li class="nav-item me-2">
+        <button class="nav-link px-4 py-2"
+                :class="currentTab==='hall'?'active bg-primary shadow-sm':'bg-white text-dark border'"
+                @click="currentTab='hall'">
+          🎪 活动大厅
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link px-4 py-2"
+                :class="currentTab==='profile'?'active bg-primary shadow-sm':'bg-white text-dark border'"
+                @click="fetchMyRegs">
+          👤 个人中心
+        </button>
+      </li>
+    </ul>
+
+    <!-- Tab 1：活动大厅 -->
+    <div v-if="currentTab === 'hall'">
+      <div class="row g-4 align-items-start">
+        <!-- 左：列表 -->
+        <div class="col-lg-9">
+          <div class="row g-4">
+            <div class="col-md-6 col-xl-4" v-for="act in sortedActivities" :key="act.id">
+              <div class="event-card h-100 d-flex flex-column">
+                <div class="position-relative">
+                  <img :src="act.poster_url || 'https://via.placeholder.com/600x300?text=Campus+Event'"
+                       class="card-img-top rounded-top-3" />
+
+                  <div class="status-badge" :class="act.status===1 ? 'status-open' : 'status-end'">
+                    [[ act.status===1 ? '报名中' : '已结束' ]]
+                  </div>
+                </div>
+
+                <div class="event-body d-flex flex-column flex-grow-1">
+                  <div class="event-top">
+                    <span class="badge-soft">[[ act.category ]]</span>
+                    <span class="text-muted small fw-bold text-truncate">
+                      <i class="bi bi-building me-1"></i> [[ act.organizer_college ]]
+                    </span>
+                  </div>
+
+                  <div class="event-title">[[ act.title ]]</div>
+
+                  <div class="event-meta mb-3 small">
+                    <div class="meta-line">
+                      <i class="bi bi-clock"></i>
+                      <span class="text-truncate">[[ act.time ]]</span>
+                    </div>
+                    <div class="meta-line">
+                      <i class="bi bi-geo-alt"></i>
+                      <span class="text-truncate">[[ act.location ]]</span>
+                    </div>
+                    <div class="meta-line">
+                      <i class="bi bi-people"></i>
+                      <span class="text-truncate">
+                        [[ act.max_people ? ('人数上限：' + act.max_people) : '人数：不限' ]]
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="mt-auto event-actions">
+                    <div class="event-actions-row">
+                      <button @click="openDetail(act)" class="btn btn-ghost btn-sm">
+                        <i class="bi bi-card-text me-1"></i>详情
+                      </button>
+                      <button @click="register(act)" class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-check2-circle me-1"></i>报名
+                      </button>
+                    </div>
+                    <div class="small text-muted mt-2" v-if="typeof act.reg_count !== 'undefined'">
+                      <i class="bi bi-fire me-1"></i> 热度：[[ act.reg_count ]] 人已报名
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 空状态 -->
+            <div v-if="sortedActivities.length === 0" class="col-12 text-center py-5">
+              <div class="text-muted opacity-50 display-1 mb-3"><i class="bi bi-inbox"></i></div>
+              <p class="text-muted fw-bold mb-3">没有找到相关活动</p>
+              <button class="btn btn-outline-dark" @click="resetFilter">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>清空筛选
+              </button>
+            </div>
+          </div>
+
+          <!-- 分页 -->
+          <div class="mt-4" v-if="totalPages > 1">
+            <nav aria-label="Page navigation">
+              <ul class="pagination justify-content-center">
+                <li class="page-item" :class="{disabled: page <= 1}">
+                  <button class="page-link rounded-pill px-3 me-2" @click="changePage(page - 1)">
+                    上一页
+                  </button>
+                </li>
+                <li class="page-item disabled d-none d-md-block">
+                  <span class="page-link border-0 bg-transparent text-muted fw-bold">
+                    [[ page ]] / [[ totalPages ]]
+                  </span>
+                </li>
+                <li class="page-item" :class="{disabled: page >= totalPages}">
+                  <button class="page-link rounded-pill px-3 ms-2" @click="changePage(page + 1)">
+                    下一页
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+
+        <!-- 右：工具区 -->
+        <div class="col-lg-3">
+          <div class="sidebar-widget">
+            <div class="widget-header">
+              <span>🔥 热门榜单</span>
+              <small class="text-muted fw-normal">Top 5</small>
+            </div>
+            <ul class="list-group list-group-flush">
+              <li v-for="(hot, i) in hotActivities" :key="hot.id"
+                  class="list-group-item d-flex align-items-center py-3 border-0 border-bottom"
+                  style="background:transparent;">
+                <div class="me-3 fw-bold" style="width:32px; opacity:.35;">0[[i+1]]</div>
+                <div class="text-truncate" style="flex:1">
+                  <a href="#" @click.prevent="openDetail(hot)"
+                     class="text-dark fw-bold text-decoration-none d-block text-truncate">
+                    [[ hot.title ]]
+                  </a>
+                  <small class="text-danger fw-bold" style="font-size:.8rem">
+                    <i class="bi bi-fire me-1"></i>[[ hot.reg_count ]] 人报名
+                  </small>
+                </div>
+              </li>
+              <li v-if="hotActivities.length===0" class="list-group-item text-center text-muted small py-3"
+                  style="background:transparent;">
+                暂无数据
+              </li>
+            </ul>
+          </div>
+
+          <div class="sidebar-widget checkin-card">
+            <div class="widget-header">
+              <span>🔒 安全签到</span>
+              <small class="text-muted fw-normal">Token</small>
+            </div>
+            <div class="p-3">
+              <div class="checkin-title">扫码快速签到</div>
+              <div class="checkin-sub">使用一次性签到码，自动校验有效期。</div>
+              <button class="btn btn-primary w-100 mb-2" @click="startScanner">
+                <i class="bi bi-qr-code-scan me-1"></i>开始扫码
+              </button>
+              <button class="btn btn-outline-dark w-100" @click="fetchMyRegs">
+                <i class="bi bi-person me-1"></i>查看我的活动
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2：个人中心 -->
+    <div v-if="currentTab === 'profile'">
+      <div class="profile-header mb-4 p-4 rounded-4 text-white position-relative overflow-hidden">
+        <div class="d-flex align-items-center position-relative" style="z-index:2;">
+          <div class="text-primary rounded-circle d-flex align-items-center justify-content-center bg-white shadow-sm"
+               style="width: 72px; height: 72px; font-size: 2rem; font-weight: 900;">
+            [[ user.name ? user.name[0] : 'U' ]]
+          </div>
+          <div class="ms-3">
+            <div class="h3 fw-bold mb-1">[[ user.name ]]</div>
+            <div class="opacity-75 small">
+              <span>[[ user.college ]]</span>
+              <span class="mx-1">·</span>
+              <span>[[ user.class_name ]]</span>
+            </div>
+            <div class="opacity-75 small font-monospace">ID: [[ user.student_id ]]</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据统计 -->
+      <div class="row g-3 mb-4">
+        <div class="col-4">
+          <div class="card border-0 shadow-sm text-center py-3 h-100">
+            <div class="h2 fw-bold text-primary mb-0">[[ stats.total ]]</div>
+            <div class="text-muted small fw-bold">累计报名</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card border-0 shadow-sm text-center py-3 h-100">
+            <div class="h2 fw-bold text-warning mb-0">[[ stats.todo ]]</div>
+            <div class="text-muted small fw-bold">待签到</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card border-0 shadow-sm text-center py-3 h-100">
+            <div class="h2 fw-bold text-success mb-0">[[ stats.done ]]</div>
+            <div class="text-muted small fw-bold">已完成</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="fw-bold mb-0 text-dark">
+              <i class="bi bi-hourglass-split me-2 text-warning"></i>待办事项
+            </h6>
+            <button class="btn btn-dark btn-sm rounded-pill px-3" @click="startScanner">
+              <i class="bi bi-qr-code-scan me-1"></i>扫码
+            </button>
+          </div>
+
+          <div v-if="todoList.length > 0">
+            <div v-for="item in todoList" :key="item.activity_id"
+                 class="card border-0 shadow-sm mb-3 position-relative overflow-hidden">
+              <div class="position-absolute top-0 bottom-0 start-0"
+                   :class="item.status === 'pending' ? 'bg-info' : 'bg-warning'"
+                   style="width: 4px;"></div>
+
+              <div class="card-body ps-4 d-flex justify-content-between align-items-center">
+                <div style="min-width: 0;">
+                  <div class="fw-bold text-truncate mb-1">[[ item.activity_title ]]</div>
+                  <div class="small text-muted mb-1"><i class="bi bi-clock me-1"></i>[[ item.activity_time ]]</div>
+                  <div class="small text-muted text-truncate"><i class="bi bi-geo-alt me-1"></i>[[ item.location || '地点待定' ]]</div>
+
+                  <div class="mt-2">
+                    <span v-if="item.status==='pending'" class="badge bg-info bg-opacity-10 text-info">审核中</span>
+                    <span v-else class="badge bg-warning bg-opacity-10 text-dark">待签到</span>
+                  </div>
+                </div>
+
+                <div class="text-end ms-3">
+                  <button
+                     v-if="!item.has_checked_in && (item.status === 'pending' || (item.status === 'approved' && item.allow_cancel))"
+                     class="btn btn-sm btn-outline-danger"
+                     style="font-size: 12px;"
+                     @click="cancelReg(item)"
+                  >
+                     取消报名
+                  </button>
+
+                  <div v-if="item.status === 'approved' && item.allow_cancel === false" class="text-muted small mt-1" style="font-size: 11px;">
+                    <i class="bi bi-lock-fill"></i> 不可取消
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="text-center py-5 bg-light rounded-3">
+            <i class="bi bi-check2-circle display-4 text-muted opacity-25"></i>
+            <div class="mt-2 text-muted small">无待办事项</div>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <h6 class="fw-bold mb-3 text-dark">
+            <i class="bi bi-clock-history me-2 text-success"></i>历史足迹
+          </h6>
+
+          <div v-if="doneList.length > 0">
+            <div v-for="item in doneList" :key="item.activity_id"
+                 class="card border-0 shadow-sm mb-2">
+              <div class="card-body py-3 d-flex justify-content-between align-items-center">
+                <div style="min-width: 0;">
+                  <div class="fw-bold text-truncate text-muted">[[ item.activity_title ]]</div>
+                  <div class="small text-muted">[[ item.activity_time ]]</div>
+                </div>
+                <span class="badge bg-success bg-opacity-10 text-success rounded-pill">
+                  <i class="bi bi-check-lg"></i> 已完成
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="text-center py-5 bg-light rounded-3">
+            <i class="bi bi-inbox display-4 text-muted opacity-25"></i>
+            <div class="mt-2 text-muted small">暂无历史记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 扫码弹窗 -->
+  <div class="modal fade" id="scanModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-glass border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header border-0 modal-head-dark">
+          <h5 class="modal-title"><i class="bi bi-camera-fill me-2"></i>扫码签到</h5>
+          <button type="button" class="btn-close btn-close-white" @click="stopScanner"></button>
+        </div>
+        <div class="modal-body p-0 bg-black">
+          <div id="reader"></div>
+          <div class="text-center text-white-50 py-3 small">请对准活动二维码（CHECKIN:一次性Token）</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情弹窗 -->
+  <div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-glass border-0 shadow-lg rounded-4">
+        <div class="modal-header border-0 modal-head-light">
+          <div class="d-flex align-items-center gap-2">
+            <span class="detail-icon"><i class="bi bi-calendar-event"></i></span>
+            <div>
+              <h5 class="modal-title fw-bold mb-0">活动详情</h5>
+              <div class="small text-muted">查看活动信息与报名方式</div>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4 pb-4" v-if="currentAct">
+          <div class="detail-hero">
+            <div>
+              <h4 class="detail-title">[[ currentAct.title ]]</h4>
+              <div class="detail-meta">
+                <span class="badge-soft">[[ currentAct.category ]]</span>
+                <span class="text-muted small fw-bold ms-2"><i class="bi bi-building me-1"></i>[[ currentAct.organizer_college ]]</span>
+              </div>
+            </div>
+            <div class="detail-status">
+              <span class="badge-status" :class="currentAct.status===1?'success':(currentAct.status===2?'danger':'warning')">
+                [[ currentAct.status===1 ? '报名中' : (currentAct.status===2 ? '已驳回' : '待审核') ]]
+              </span>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <div class="detail-info-grid">
+              <div class="info-card">
+                <div class="info-icon"><i class="bi bi-clock"></i></div>
+                <div>
+                  <div class="label">时间</div>
+                  <div class="value">[[ currentAct.time ]]</div>
+                </div>
+              </div>
+              <div class="info-card">
+                <div class="info-icon"><i class="bi bi-geo-alt"></i></div>
+                <div>
+                  <div class="label">地点</div>
+                  <div class="value">[[ currentAct.location ]]</div>
+                </div>
+              </div>
+              <div class="info-card">
+                <div class="info-icon"><i class="bi bi-people"></i></div>
+                <div>
+                  <div class="label">人数上限</div>
+                  <div class="value">[[ currentAct.max_people ? currentAct.max_people : '不限' ]]</div>
+                </div>
+              </div>
+              <div class="info-card">
+                <div class="info-icon"><i class="bi bi-shield-check"></i></div>
+                <div>
+                  <div class="label">状态</div>
+                  <div class="value">[[ currentAct.status===1 ? '报名中' : (currentAct.status===2 ? '已驳回' : '待审核') ]]</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-desc">
+              <div class="desc-title">活动简介</div>
+              <p>[[ currentAct.description || '暂无描述' ]]</p>
+            </div>
+          </div>
+
+          <hr class="detail-divider">
+          <div class="mb-3">
+              <div v-if="currentAct.status === 1">
+                  <div v-if="currentAct.apply_type === 'approval'" class="alert alert-info py-2 small">
+                      <i class="bi bi-info-circle"></i> 此活动需要发起人审核，报名后请耐心等待录取通知。
+                  </div>
+
+                  <div v-if="currentAct.apply_type === 'file'" class="mb-3">
+                       <label class="form-label small fw-bold">上传报名材料</label>
+                       <input type="file" class="form-control" @change="handleApplyFileUpload">
+                       <div class="form-text small">请根据活动描述上传简历或报名表</div>
+                  </div>
+
+                 <button @click="registerFromDetail" class="btn btn-primary w-100 fw-bold">
+                      <span v-if="currentAct.apply_type === 'file'">提交材料并报名</span>
+                      <span v-else-if="currentAct.apply_type === 'approval'">申请报名 (需审核)</span>
+                      <span v-else>立即报名</span>
+                  </button>
+              </div>
+              <div v-else class="btn btn-secondary w-100 disabled">活动已结束</div>
+          </div>
+
+          <hr class="detail-divider">
+          <h6 class="fw-bold mb-3">评价互动</h6>
+
+          <div class="mb-3 p-2 rounded detail-comments">
+            <div v-for="c in comments" :key="c.time || c.content" class="border-bottom pb-2 mb-2">
+              <div class="d-flex justify-content-between small">
+                <strong>[[ c.user_name ]]</strong>
+                <span class="text-warning">[[ '⭐'.repeat(c.rating) ]]</span>
+              </div>
+              <div class="text-muted small">[[ c.content ]]</div>
+            </div>
+            <div v-if="comments.length===0" class="text-center small text-muted py-3">暂无评价</div>
+          </div>
+
+          <div class="input-group">
+            <select v-model="newComment.rating" class="form-select" style="max-width:100px">
+              <option v-for="n in 5" :key="n" :value="n">[[n]]星</option>
+            </select>
+            <input v-model="newComment.content" class="form-control" placeholder="写点什么...">
+            <button @click="submitComment" class="btn btn-primary">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+  <script src="{{ url_for('static', filename='js/index.js') }}"></script>
+</body>
+</html>

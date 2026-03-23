@@ -1,0 +1,252 @@
+<!-- =========================== -->
+<!-- 1. 通用状态提示弹窗 (代替 alert) -->
+<!-- =========================== -->
+<div class="modal fade" id="statusModal" tabindex="-1" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-glass border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header modal-head-light border-0 pb-0 justify-content-end">
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center pt-0 pb-4 px-4">
+        <!-- 动态图标 -->
+        <div class="mb-3">
+          <div v-if="statusModal.type === 'success'" class="bg-success bg-opacity-10 text-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+            <i class="bi bi-check-lg fs-2"></i>
+          </div>
+          <div v-else-if="statusModal.type === 'error'" class="bg-danger bg-opacity-10 text-danger rounded-circle d-inline-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+            <i class="bi bi-x-lg fs-2"></i>
+          </div>
+          <div v-else class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+            <i class="bi bi-info-lg fs-2"></i>
+          </div>
+        </div>
+
+        <h5 class="fw-bold mb-2">[[ statusModal.title ]]</h5>
+        <p class="text-muted small mb-4">[[ statusModal.msg ]]</p>
+
+        <button type="button" class="btn w-100 rounded-pill fw-bold"
+                :class="statusModal.type === 'error' ? 'btn-danger' : 'btn-primary'"
+                data-bs-dismiss="modal">
+          知道了
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================== -->
+<!-- 2. 二维码弹窗 (优化版) -->
+<!-- =========================== -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-glass text-center p-4 rounded-4 border-0 shadow">
+      <div class="modal-header border-0 p-0 justify-content-end mb-2">
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0" v-if="currentQrAct">
+        <h6 class="fw-bold mb-3">[[ currentQrAct.title ]]</h6>
+        <div class="bg-light p-3 rounded-3 mb-3 border">
+            <img :src="'/static/qrcodes/act_' + currentQrAct.id + '.png'"
+                 class="img-fluid"
+                 style="max-width: 100%; height: auto;">
+        </div>
+        <p class="text-muted small mb-3">请使用“扫码签到”功能扫描上方二维码（一次性Token，限时有效）</p>
+        <!-- 新增下载按钮 -->
+        <a :href="'/static/qrcodes/act_' + currentQrAct.id + '.png'"
+           download="qrcode.png"
+           class="btn btn-outline-dark btn-sm rounded-pill w-100">
+           <i class="bi bi-download me-1"></i> 下载二维码
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================== -->
+<!-- 3. 编辑用户弹窗 -->
+<!-- =========================== -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-glass border-0 rounded-4 shadow">
+      <div class="modal-header modal-head-light border-0 px-4 pt-4">
+        <h5 class="modal-title fw-bold">编辑用户权限</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-4" v-if="editingUser">
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">用户名</label>
+          <input class="form-control bg-light" :value="editingUser.username" disabled>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">角色</label>
+          <select v-model="editingUser.role" class="form-select">
+            <option value="student">Student (普通学生)</option>
+            <option value="organizer">Organizer (活动发起人)</option>
+            <option value="college_admin">College Admin (学院审核员)</option>
+            <option value="school_admin" v-if="['super_admin', 'school_admin'].includes(user.role)">
+              School Admin (校级管理员)
+            </option>
+            <option value="super_admin" v-if="user.role === 'super_admin'">
+              Super Admin (超级管理员)
+            </option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-bold text-muted">所属学院</label>
+          <select v-model="editingUser.college" class="form-select">
+            <option v-for="c in colleges" :key="c" :value="c">[[ c ]]</option>
+          </select>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light w-50 rounded-pill" data-bs-dismiss="modal">取消</button>
+            <button @click="saveUserChanges" class="btn btn-primary w-50 rounded-pill">
+              <i class="bi bi-check2 me-1"></i> 保存
+            </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- =========================== -->
+<!-- 5. 通用确认弹窗 (优化删除确认) -->
+<!-- =========================== -->
+<div class="modal fade" id="confirmModal" tabindex="-1" style="z-index: 1070;">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-glass border-0 shadow-lg rounded-4 overflow-hidden">
+
+      <div class="modal-body text-center pt-4 pb-4 px-4">
+        <!-- 警告图标 -->
+        <div class="mb-3">
+          <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-inline-flex align-items-center justify-content-center" style="width:64px; height:64px;">
+            <i class="bi bi-exclamation-lg fs-1"></i>
+          </div>
+        </div>
+
+        <h5 class="fw-bold mb-2">确认操作</h5>
+        <p class="text-muted small mb-4">[[ confirmModalState.msg ]]</p>
+
+        <div class="d-flex gap-2 justify-content-center">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">
+            取消
+          </button>
+          <button type="button" class="btn btn-danger rounded-pill px-4" @click="executeConfirm">
+            确定
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<!-- =========================== -->
+<!-- 4. 报名人员审核弹窗 (优化版：搜索+滚动) -->
+<!-- =========================== -->
+<div class="modal fade" id="regManagerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content modal-glass border-0 rounded-4 shadow reg-modal" style="max-height: 85vh;">
+
+      <!-- 头部：标题 + 搜索 -->
+      <div class="modal-header modal-head-light border-0 pb-2">
+        <div class="d-flex flex-column w-100 me-4">
+            <h5 class="modal-title fw-bold mb-2">
+              报名管理
+              <span class="badge-status success ms-2" v-if="currentRegAct">
+                [[ currentRegAct.title ]]
+              </span>
+            </h5>
+            <!-- 搜索框 -->
+            <div class="input-group input-group-sm reg-search">
+                <span class="input-group-text border-end-0"><i class="bi bi-search"></i></span>
+                <input v-model="regSearchKeyword" class="form-control border-start-0" placeholder="搜索姓名或学号...">
+            </div>
+        </div>
+        <button type="button" class="btn-close mb-auto" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="reg-thead sticky-top" style="top:0; z-index: 10;">
+              <tr>
+                <th class="ps-4" style="min-width:130px;">学生信息</th>
+                <th style="min-width:140px;">学院</th>
+                <th style="min-width:100px;">材料</th>
+                <th style="min-width:100px;">状态</th>
+                <th class="text-end pe-4" style="min-width:180px;">操作</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <!-- 使用 filteredRegs 替代 currentRegs 实现搜索过滤 -->
+              <tr v-for="r in filteredRegs" :key="r.id">
+                <td class="ps-4">
+                  <div class="fw-bold text-dark">[[ r.user_name ]]</div>
+                  <div class="text-muted small" style="font-size: 0.8rem;">[[ r.student_id || '无学号' ]]</div>
+                </td>
+
+                <td><small>[[ r.college ]]</small></td>
+
+                <td>
+                  <a v-if="r.file_url" :href="r.file_url" target="_blank" class="text-decoration-none small">
+                    <i class="bi bi-file-earmark-text me-1"></i>查看
+                  </a>
+                  <span v-else class="text-muted small">-</span>
+                </td>
+
+                <td>
+                  <span v-if="r.status==='approved'" class="badge-status success">已录取</span>
+                  <span v-else-if="r.status==='rejected'" class="badge-status danger">已拒绝</span>
+                  <span v-else class="badge-status warning">待审核</span>
+                </td>
+
+                <td class="text-end pe-4">
+
+                  <!-- 场景1: 待审核 -->
+                  <div v-if="r.status==='pending'" class="btn-group btn-group-sm">
+                      <button @click="auditReg(r.id, 'approve')" class="btn btn-ghost" title="通过"><i class="bi bi-check-lg text-success"></i></button>
+                      <button @click="auditReg(r.id, 'reject')" class="btn btn-ghost" title="驳回"><i class="bi bi-x-lg text-danger"></i></button>
+                  </div>
+
+                  <!-- 场景2: 已录取 -->
+                  <div v-if="r.status==='approved'">
+                      <button v-if="!r.has_checked_in"
+                              @click="manualCheckin(r)"
+                              class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
+                          签到
+                      </button>
+                      <span v-else class="text-success small fw-bold">
+                          <i class="bi bi-check-circle-fill me-1"></i>已签到
+                      </span>
+                  </div>
+
+                  <!-- 场景3: 已拒绝 -->
+                  <div v-if="r.status==='rejected'" class="text-muted small">
+                      已拒绝
+                  </div>
+                </td>
+              </tr>
+
+              <tr v-if="filteredRegs.length===0">
+                <td colspan="5" class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-1 d-block opacity-25 mb-2"></i>
+                    没有找到匹配的记录
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 底部统计 -->
+      <div class="modal-footer reg-footer py-2 justify-content-between small text-muted">
+          <div>共 [[ currentRegs.length ]] 人报名</div>
+          <div>已签到: [[ currentRegs.filter(x => x.has_checked_in).length ]] 人</div>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,108 @@
+<div v-if="tab==='publish'">
+  <div class="content-card">
+    <!-- 头部：标题 + 说明 -->
+    <div class="card-head mb-2">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h5 class="card-title-custom mb-0">发起新活动</h5>
+          <div class="card-sub text-muted small">
+            填写活动基础信息、级别与报名方式，提交后将进入审核流程
+          </div>
+        </div>
+        <span class="badge rounded-pill bg-light text-muted border">
+          <i class="bi bi-building me-1"></i> 发起人：[[ user.name ]] · [[ user.college ]]
+        </span>
+      </div>
+    </div>
+
+    <!-- 表单主体 -->
+    <div class="row g-3 mt-1">
+
+      <!-- 标题 + 海报 -->
+      <div class="col-12">
+        <label class="form-label">活动标题 <span class="text-danger">*</span></label>
+        <input v-model="newAct.title" class="form-control" placeholder="例如：校园科技文化节·主讲人分享会">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">海报</label>
+        <input type="file" id="posterInput" class="form-control" @change="handleFileUpload">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">类别 <span class="text-danger">*</span></label>
+        <select v-model="newAct.category" class="form-select">
+          <option value="" disabled>请选择活动类别</option>
+          <option v-for="c in categories" :key="c" :value="c">[[ c ]]</option>
+        </select>
+
+      </div>
+
+      <!-- 级别 + 报名方式 -->
+      <div class="col-md-6">
+        <label class="form-label">活动级别 <span class="text-danger">*</span></label>
+        <select v-model="newAct.level" class="form-select">
+          <option value="college">🏛️ 学院级（由 [[ user.college ]] 审核）</option>
+          <option value="school">🎓 校级（由校级管理员审核）</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">报名方式 <span class="text-danger">*</span></label>
+        <select v-model="newAct.apply_type" class="form-select">
+          <option value="instant">⚡ 直接报名（点击即成功）</option>
+          <option value="approval">📝 申请审核（需发起人确认录取）</option>
+          <option value="file">📂 文件报名（上传材料 + 录取）</option>
+        </select>
+
+      </div>
+<div class="col-md-6">
+  <label class="form-label">报名设置</label>
+  <div class="form-check form-switch mt-2">
+    <!-- 绑定 newAct.allow_cancel -->
+    <input class="form-check-input" type="checkbox" id="cancelSwitch" v-model="newAct.allow_cancel">
+    <label class="form-check-label" for="cancelSwitch">
+      允许学生录取后自主取消报名
+    </label>
+  </div>
+</div>
+      <!-- 时间 & 地点 & 人数 -->
+      <div class="col-md-6">
+        <label class="form-label">开始时间 <span class="text-danger">*</span></label>
+        <input v-model="newAct.time" type="datetime-local" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">结束时间 <span class="text-danger">*</span></label>
+        <input v-model="newAct.end_time" type="datetime-local" class="form-control">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">活动地点 <span class="text-danger">*</span></label>
+        <input v-model="newAct.location" class="form-control" placeholder="例如：图书馆报告厅 / 实验楼 A302">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">人数上限</label>
+        <input v-model="newAct.max_people" type="number" min="0" class="form-control" placeholder="不填表示不限人数">
+      </div>
+
+      <!-- 描述 -->
+      <div class="col-12">
+        <label class="form-label">活动描述 <span class="text-danger">*</span></label>
+        <textarea v-model="newAct.description" class="form-control" rows="4"
+                  placeholder="简要介绍活动内容、参与要求、注意事项等"></textarea>
+        <div class="field-hint">
+          可包含签到要求、着装说明、报到时间等信息，方便学生做好准备
+        </div>
+      </div>
+
+      <!-- 提交按钮区 -->
+      <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+        <!-- 如果你有重置逻辑，可以后面自己接 @click -->
+        <!-- <button class="btn btn-outline-secondary rounded-pill" @click="resetForm">重置</button> -->
+        <button @click="publish" class="btn btn-primary px-4 rounded-pill">
+          提交审核
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

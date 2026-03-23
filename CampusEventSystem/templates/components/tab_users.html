@@ -1,0 +1,159 @@
+<div v-if="tab==='users'">
+  <!-- 权限不足提示 -->
+  <div v-if="!['college_admin', 'school_admin', 'super_admin'].includes(user.role)" class="alert alert-danger text-center mt-4">
+    <i class="bi bi-shield-lock-fill display-4 d-block mb-3"></i>
+    <h4 class="fw-bold mb-1">权限不足</h4>
+    <p class="mb-0">活动发起人无法访问用户管理页面。</p>
+  </div>
+
+  <!-- 有权限显示内容 -->
+  <div v-else>
+    <div class="content-card filter-card mb-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <div class="filter-title">用户权限</div>
+          <div class="card-sub">管理平台用户角色与学院归属</div>
+        </div>
+
+        <div class="filter-actions">
+          <!-- 1. 学院筛选 (校级/超管可见) -->
+          <div v-if="['super_admin', 'school_admin'].includes(user.role)">
+            <select v-model="filterCollege" class="form-select w-auto">
+              <option value="">所有学院</option>
+              <option v-for="c in colleges" :key="c.id" :value="c.name">
+                [[ c.name ]]
+              </option>
+            </select>
+          </div>
+
+          <!-- 2. 班级筛选 -->
+          <select v-model="filterClass" class="form-select w-auto">
+            <option value="">所有班级</option>
+            <option v-for="cls in availableClassesForFilter" :key="cls" :value="cls">
+              [[ cls ]]
+            </option>
+          </select>
+
+          <!-- 3. 搜索框 -->
+          <div class="input-group input-group-sm search-group" style="width: 220px;">
+            <input v-model="searchKeyword" class="form-control" placeholder="搜姓名/学号..." @keyup.enter="doSearch">
+            <button class="btn btn-primary" @click="doSearch"><i class="bi bi-search"></i></button>
+          </div>
+
+          <!-- 重置按钮 -->
+          <button v-if="filterCollege || filterClass || searchKeyword" @click="resetFilters" class="btn btn-sm btn-ghost" title="重置筛选">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-card">
+
+    <!-- 表格区域 -->
+    <div class="table-responsive table-shell">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-head">
+          <tr>
+            <th style="min-width:100px;">用户</th>
+            <th style="min-width:100px;">姓名</th>
+            <!-- [新增] 学号列 -->
+            <th style="min-width:120px;">学号</th>
+            <th style="min-width:120px;">角色</th>
+            <th style="min-width:140px;">学院</th>
+            <!-- [新增] 班级列 -->
+            <th style="min-width:140px;">班级</th>
+            <th class="text-end" style="min-width:140px;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in allUsers" :key="u.id">
+            <!-- 用户名 -->
+            <td class="fw-bold text-truncate">[[ u.username ]]</td>
+
+            <!-- 姓名 -->
+            <td>[[ u.name ]]</td>
+
+            <!-- [新增] 学号 (非学生角色可能为空，显示 -) -->
+            <td class="font-monospace text-muted small">
+                [[ u.student_id || '-' ]]
+            </td>
+
+            <!-- [修改] 角色 (使用 roleMap 显示中文) -->
+            <td>
+              <span class="role-badge"
+                :class="{
+                  'student': u.role === 'student',
+                  'organizer': u.role === 'organizer',
+                  'admin': ['super_admin', 'school_admin', 'college_admin'].includes(u.role)
+                }">
+                [[ roleMap[u.role] || u.role ]]
+              </span>
+            </td>
+
+            <!-- 学院 -->
+            <td class="text-truncate">[[ u.college || '-' ]]</td>
+
+            <!-- [新增] 班级 -->
+            <td class="text-truncate small">
+                [[ u.class_name || '-' ]]
+            </td>
+
+            <!-- 操作按钮 -->
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button
+                  v-if="u.username !== 'admin'"
+                  @click="openEditUser(u)"
+                  class="btn btn-ghost"
+                >
+                  <i class="bi bi-pencil me-1"></i>编辑
+                </button>
+                <button
+                  v-if="u.username !== 'admin'"
+                  @click="deleteUser(u.id)"
+                  class="btn btn-outline-danger"
+                >
+                  <i class="bi bi-trash me-1"></i>删除
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 空状态 -->
+          <tr v-if="allUsers.length === 0">
+            <td colspan="7" class="p-0">
+              <div class="empty-state text-center py-5">
+                <div class="display-6 opacity-50 mb-2">
+                  <i class="bi bi-people"></i>
+                </div>
+                <div class="fw-bold">暂无用户数据</div>
+                <div class="text-muted small mt-1">
+                  没有找到符合条件的用户记录
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 分页 -->
+    <div v-if="totalPages > 1" class="d-flex justify-content-end mt-3">
+      <nav aria-label="用户分页">
+        <ul class="pagination justify-content-end pagination-sm mb-0">
+          <li class="page-item" :class="{disabled: currentPage<=1}">
+            <button class="page-link" @click="changePage(currentPage-1)">«</button>
+          </li>
+          <li class="page-item disabled">
+            <span class="page-link">[[currentPage]]/[[totalPages]]</span>
+          </li>
+          <li class="page-item" :class="{disabled: currentPage>=totalPages}">
+            <button class="page-link" @click="changePage(currentPage+1)">»</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    </div>
+  </div>
+</div>

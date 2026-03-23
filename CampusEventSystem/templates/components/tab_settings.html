@@ -1,0 +1,139 @@
+<div v-if="tab === 'settings'">
+  <div class="row g-3">
+
+    <!-- 1. 学院管理 (已修复显示问题) -->
+    <div class="col-md-4">
+      <div class="content-card h-100">
+        <h5 class="card-title-custom mb-3">学院管理</h5>
+
+        <div class="input-group input-group-sm mb-3">
+          <input
+            v-model.trim="newCollegeName"
+            class="form-control"
+            placeholder="新学院名称"
+            @keyup.enter="addItem('college', newCollegeName)"
+          >
+          <button
+            class="btn btn-primary"
+            @click="addItem('college', newCollegeName)"
+          >
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+
+        <div class="settings-list-shell">
+          <ul class="list-group list-group-flush">
+            <!-- 修复点：:key用id，显示用c.name，删除传c.name -->
+            <li
+              v-for="c in colleges"
+              :key="c.id"
+              class="list-group-item d-flex justify-content-between align-items-center bg-transparent"
+            >
+              <span class="text-truncate">[[ c.name ]]</span>
+              <button
+                class="btn btn-sm btn-outline-danger border-0"
+                @click="delItem('college', c.name)"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </li>
+
+            <!-- 修复点：添加 list-group-item 防止出现黑点 -->
+            <li v-if="colleges.length === 0" class="list-group-item text-center text-muted small py-3 bg-transparent border-0">
+              暂无数据
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 班级管理 (已修复黑点问题) -->
+    <div class="col-md-4">
+      <div class="content-card h-100">
+        <h5 class="card-title-custom mb-3">班级管理</h5>
+
+        <select v-model="selectedCollegeIdForClass" class="form-select form-select-sm mb-2">
+          <option value="">请选择学院</option>
+          <option v-for="c in colleges" :key="c.id" :value="c.id">[[ c.name ]]</option>
+        </select>
+
+        <div class="input-group input-group-sm mb-3">
+          <input v-model.trim="newClassName" class="form-control" placeholder="新班级名称"
+                 @keyup.enter="addItem('class', newClassName)">
+          <button class="btn btn-primary" @click="addItem('class', newClassName)">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+
+        <div class="settings-list-shell">
+          <ul class="list-group list-group-flush">
+            <li v-for="c in currentCollegeClasses" :key="c"
+                class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+              <span class="text-truncate">[[ c ]]</span>
+              <button class="btn btn-sm btn-outline-danger border-0" @click="delItem('class', c)">
+                <i class="bi bi-trash"></i>
+              </button>
+            </li>
+
+            <!-- 修复点：添加 list-group-item 类，彻底消除黑点 -->
+            <li v-if="currentCollegeClasses.length === 0" class="list-group-item text-center text-muted small py-3 bg-transparent border-0">
+              [[ selectedCollegeIdForClass ? '该学院暂无班级' : '请先选择学院' ]]
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 分类管理 (保持不变，确保样式统一) -->
+    <div class="col-md-4">
+      <div class="content-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <h5 class="card-title-custom mb-0">分类管理</h5>
+          </div>
+          <span class="badge rounded-pill bg-light text-muted border">
+            共 [[ categories.length ]] 个
+          </span>
+        </div>
+
+        <div class="input-group input-group-sm mb-3">
+          <input
+            v-model.trim="newCatName"
+            class="form-control"
+            placeholder="新分类名称"
+            @keyup.enter="addItem('category', newCatName)"
+          >
+          <button
+            class="btn btn-primary"
+            @click="addItem('category', newCatName)"
+          >
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+
+        <div class="settings-list-shell">
+          <ul class="list-group list-group-flush">
+            <li
+              v-for="c in categories"
+              :key="c"
+              class="list-group-item d-flex justify-content-between align-items-center bg-transparent"
+            >
+              <span class="text-truncate">[[ c ]]</span>
+              <button
+                class="btn btn-sm btn-outline-danger border-0"
+                @click="delItem('category', c)"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </li>
+
+            <li v-if="categories.length === 0" class="list-group-item text-center text-muted small py-3 bg-transparent border-0">
+              暂无数据
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

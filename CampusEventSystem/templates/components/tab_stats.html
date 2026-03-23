@@ -1,0 +1,77 @@
+<div v-if="tab === 'stats'">
+
+  <div class="row g-3">
+    <!-- 左侧：KPI + 分类图 -->
+    <div class="col-lg-8">
+      <div class="row g-3 mb-3" v-if="statsData.kpi && statsData.kpi.total_acts !== undefined">
+        <div
+          class="col-6 col-lg-3"
+          v-for="(v, k) in {
+            '活动总数': statsData.kpi.total_acts,
+            '累计报名': statsData.kpi.total_regs,
+            '待审核': statsData.kpi.pending_audit,
+            '签到率': statsData.kpi.checked_rate + '%'
+          }"
+          :key="k"
+        >
+          <div class="kpi-card">
+            <div class="kpi-icon">
+              <i class="bi bi-graph-up"></i>
+            </div>
+            <div>
+              <div class="kpi-title">[[ k ]]</div>
+              <div class="kpi-value">[[ v ]]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm me-2"></div>
+        正在加载统计数据...
+      </div>
+
+      <div class="content-card h-100 p-3 bg-white rounded shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="mb-0 fw-bold">热门活动分类</h5>
+            <small class="text-muted">按报名热度统计</small>
+          </div>
+        </div>
+        <div id="chartCategory" class="chart-box w-100" style="min-height: 350px;"></div>
+      </div>
+    </div>
+
+    <!-- 右侧：签到占比 + 近期发布 -->
+    <div class="col-lg-4">
+      <div class="content-card p-3 bg-white rounded shadow-sm mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="mb-0 fw-bold">签到概况</h5>
+            <small class="text-muted">实时占比</small>
+          </div>
+        </div>
+        <div id="chartPie" class="chart-box w-100" style="min-height: 260px;"></div>
+      </div>
+
+      <div class="content-card p-3 bg-white rounded shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="mb-0 fw-bold">近期发布</h5>
+            <small class="text-muted">近 7 条活动</small>
+          </div>
+        </div>
+        <div class="small text-muted" v-if="!statsData.chart_trend || statsData.chart_trend.length === 0">
+          暂无数据
+        </div>
+        <div v-else>
+          <div v-for="item in statsData.chart_trend" :key="item.title" class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div class="text-truncate" style="max-width: 70%;">[[ item.title ]]</div>
+            <div class="text-muted">[[ item.date ]]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

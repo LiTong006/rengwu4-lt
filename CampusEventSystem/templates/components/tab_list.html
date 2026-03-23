@@ -1,0 +1,177 @@
+<div v-if="tab==='list'">
+  <!-- 筛选卡片 -->
+  <div class="content-card filter-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <div class="filter-title">活动管理</div>
+        <div class="card-sub">管理所有活动状态与报名情况</div>
+      </div>
+
+      <div class="filter-actions">
+        <div v-if="['super_admin', 'school_admin'].includes(user.role)">
+          <select v-model="filterCollege" class="form-select w-auto">
+            <option value="">所有学院</option>
+            <option v-for="c in colleges" :key="c.id" :value="c.name">
+              [[ c.name ]]
+            </option>
+          </select>
+        </div>
+
+        <div class="input-group input-group-sm search-group" style="width: 220px;">
+          <input
+            v-model="searchKeyword"
+            class="form-control"
+            placeholder="搜索标题..."
+            @keyup.enter="doSearch"
+          >
+          <button class="btn btn-primary" @click="doSearch">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+
+        <button v-if="filterCollege || filterClass || searchKeyword"
+                @click="resetFilters"
+                class="btn btn-sm btn-ghost"
+                title="重置筛选">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 列表卡片 -->
+  <div class="content-card">
+
+    <!-- 表格壳：有边框 & 圆角 -->
+    <div class="table-responsive table-shell mt-2">
+      <table class="table align-middle mb-0">
+        <thead class="table-head">
+          <tr>
+            <th style="min-width:260px;">活动信息</th>
+            <th style="min-width:160px;">属性</th>
+            <th style="min-width:110px;">状态</th>
+            <th class="text-end" style="min-width:230px;">管理操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="act in allActs" :key="act.id">
+            <!-- 活动信息：标题 + 时间 -->
+            <td>
+              <div class="fw-bold text-truncate" style="max-width:320px;">[[ act.title ]]</div>
+
+              <!-- [修改点] 新增显示申请学院 -->
+              <div class="small text-primary mt-1 mb-1">
+                 <i class="bi bi-buildings me-1"></i>[[ act.organizer_college ]]
+              </div>
+
+              <div class="small text-muted d-flex align-items-center gap-2">
+                <i class="bi bi-clock"></i>
+                <span class="text-truncate">[[ act.time ]]</span>
+              </div>
+            </td>
+
+            <!-- 属性：级别 + 报名类型 -->
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                <span class="badge rounded-pill bg-light text-dark border">
+                  [[ act.level === 'school' ? '校级活动' : '学院级活动' ]]
+                </span>
+                <span class="badge rounded-pill bg-light text-dark border">
+                  [[ act.apply_type === 'instant'
+                      ? '直接报名'
+                      : (act.apply_type === 'file' ? '材料报名' : '申请审核') ]]
+                </span>
+              </div>
+            </td>
+
+            <!-- 状态 -->
+            <td>
+              <span v-if="act.status===1" class="badge-status success">已发布</span>
+              <span v-else-if="act.status===2" class="badge-status danger">已驳回</span>
+              <span v-else class="badge-status warning">待审核</span>
+            </td>
+
+            <!-- 管理操作 -->
+            <td class="text-end">
+              <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                <!-- 只有已发布才显示录取/导出/二维码 -->
+                <template v-if="act.status===1">
+                  <!-- 非直接报名才需要录取 -->
+                  <button
+        @click="openRegManager(act)"
+        class="btn btn-sm rounded-pill"
+        :class="act.apply_type !== 'instant' ? 'btn-outline-info' : 'btn-outline-secondary'"
+        title="查看名单与签到"
+      >
+        <i class="bi" :class="act.apply_type !== 'instant' ? 'bi-person-check' : 'bi-person-lines-fill'"></i>
+        <span class="ms-1">
+          [[ act.apply_type !== 'instant' ? '录取/签到' : '名单/签到' ]]
+        </span>
+      </button>
+
+                  <button
+                    @click="showQrCode(act)"
+                    class="btn btn-sm btn-ghost rounded-pill"
+                    title="签到二维码"
+                  >
+                    <i class="bi bi-qr-code"></i>
+                  </button>
+
+                  <a
+                    :href="'/api/export_registrations?activity_id='+act.id"
+                    target="_blank"
+                    class="btn btn-sm btn-ghost rounded-pill"
+                    title="导出报名名单"
+                  >
+                    <i class="bi bi-download"></i>
+                  </a>
+                </template>
+
+                <!-- 删除 -->
+                <button
+                  @click="deleteActivity(act.id)"
+                  class="btn btn-sm btn-outline-danger rounded-pill"
+                  title="删除活动"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- 空状态 -->
+          <tr v-if="allActs.length === 0">
+            <td colspan="4" class="p-0">
+              <div class="empty-state text-center py-5">
+                <div class="display-6 opacity-50 mb-2">
+                  <i class="bi bi-folder2-open"></i>
+                </div>
+                <div class="fw-bold">暂无活动数据</div>
+                <div class="text-muted small mt-1">
+                  你可以在「发起活动」中创建新的校园活动
+                </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 分页条 -->
+    <div v-if="totalPages > 1" class="d-flex justify-content-end mt-3">
+      <nav aria-label="分页">
+        <ul class="pagination justify-content-end pagination-sm mb-0">
+          <li class="page-item" :class="{ disabled: currentPage <= 1 }">
+            <button class="page-link" @click="changePage(currentPage - 1)">«</button>
+          </li>
+          <li class="page-item disabled">
+            <span class="page-link">[[ currentPage ]]/[[ totalPages ]]</span>
+          </li>
+          <li class="page-item" :class="{ disabled: currentPage >= totalPages }">
+            <button class="page-link" @click="changePage(currentPage + 1)">»</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</div>

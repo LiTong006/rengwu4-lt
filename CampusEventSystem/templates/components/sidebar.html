@@ -1,0 +1,50 @@
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-title">
+      <span class="brand-badge"><i class="bi bi-grid-fill"></i></span>
+      <span class="text">管理控制台</span>
+    </div>
+  </div>
+  <div class="menu-label">Menu</div>
+
+  <div class="nav-item" :class="{active: tab==='publish'}" @click="tab='publish'">
+    <i class="bi bi-pencil-square nav-icon"></i><span>发起活动</span>
+  </div>
+
+ <div class="nav-item" :class="{active: tab==='approve'}" @click="tab='approve'"
+       v-if="['college_admin', 'school_admin', 'super_admin'].includes(user.role)">
+    <i class="bi bi-check-circle nav-icon"></i>
+    <span>审批活动</span>
+  </div>
+
+  <div class="nav-item" :class="{active: tab==='list'}" @click="tab='list'">
+    <i class="bi bi-qr-code nav-icon"></i><span>导出/二维码</span>
+  </div>
+
+  <div class="nav-item" :class="{active: tab==='users'}" @click="tab='users'"
+       v-if="['college_admin', 'school_admin', 'super_admin'].includes(user.role)">
+    <i class="bi bi-people-fill nav-icon"></i>
+    <span>用户权限</span>
+  </div>
+
+  <div class="nav-item" :class="{active: tab==='settings'}" @click="tab='settings'" v-if="user.role==='super_admin'">
+    <i class="bi bi-gear-fill nav-icon"></i><span>基础设置</span>
+  </div>
+
+  <div class="nav-item" :class="{active: tab==='stats'}" @click="tab='stats'">
+    <i class="bi bi-bar-chart-fill nav-icon"></i><span>数据统计</span>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">[[ user.name?user.name[0]:'A' ]]</div>
+      <div class="user-meta">
+        <div class="name">[[ user.name ]]</div>
+        <div class="role">[[ user.role ]]</div>
+      </div>
+      <a href="/" class="ms-auto" style="color: rgba(255,255,255,.55);" title="退出">
+        <i class="bi bi-box-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</div>
