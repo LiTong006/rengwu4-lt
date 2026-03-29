@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 text-center mb-5">
+        <h1 class="fw-bold text-dark">让爱延续</h1>
+        <p class="text-muted lead">您的每一份支持，都能换来流浪动物的一顿饱饭或一次医疗救治。</p>
+    </div>
+</div>
+
+<div class="row g-5">
+    <!-- 左侧：捐赠表单 -->
+    <div class="col-md-5">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h4 class="fw-bold text-primary"><i class="bi bi-gift-fill"></i> 在线捐赠</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">捐赠金额 (元)</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-0 bg-light">￥</span>
+                            <input type="number" name="amount" step="0.01" class="form-control border-0 bg-light" placeholder="输入金额" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">爱心寄语</label>
+                        <textarea name="message" class="form-control border-0 bg-light" rows="3" placeholder="写一句话送给它们吧..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 shadow">确认捐赠</button>
+                    {% if not current_user.is_authenticated %}
+                        <div class="form-text mt-2 text-center">未登录将以匿名身份捐赠</div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：爱心榜 -->
+    <div class="col-md-7">
+        <h4 class="fw-bold mb-4 ps-2 border-start border-4 border-primary">最近的爱心天使</h4>
+        <div class="list-group shadow-sm rounded-3 overflow-hidden">
+            {% for donation in donations %}
+            <div class="list-group-item border-0 border-bottom p-3 d-flex align-items-center">
+                <div class="me-3">
+                    <div class="bg-warning bg-opacity-25 text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="bi bi-heart-fill"></i>
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold">
+                            {{ donation.donor.username if donation.donor else "爱心人士" }}
+                        </h6>
+                        <span class="text-primary fw-bold">￥{{ donation.amount }}</span>
+                    </div>
+                    <small class="text-muted d-block text-truncate" style="max-width: 300px;">
+                        {{ donation.message or "愿世间没有流浪" }}
+                    </small>
+                </div>
+                <small class="text-muted ms-3">{{ donation.created_at.strftime('%m-%d') }}</small>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted">
+                暂时还没有捐赠记录，快来做第一个吧！
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

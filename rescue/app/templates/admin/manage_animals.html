@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>动物档案管理</h2>
+    <a href="{{ url_for('admin.add_animal') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 发布新动物
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>图片</th>
+                    <th>昵称/物种</th>
+                    <th>状态</th>
+                    <th>健康状况</th>
+                    <th>录入时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for animal in animals %}
+                <tr>
+                    <td>
+                        {% if animal.image_file %}
+                        <img src="{{ url_for('static', filename='uploads/' + animal.image_file) }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
+                        {% else %}
+                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="width: 50px; height: 50px;">无</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-bold">{{ animal.name }}</div>
+                        <small class="text-muted">{{ animal.get_species_display }} {{ animal.species }}</small>
+                    </td>
+                    <td>
+                        {% if animal.status == 'adoptable' %}
+                            <span class="badge bg-success">待领养</span>
+                        {% elif animal.status == 'adopted' %}
+                            <span class="badge bg-secondary">已领养</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">救助中</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ animal.health_status }}</td>
+                    <td>{{ animal.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.edit_animal', id=animal.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a>
+                        <a href="{{ url_for('admin.delete_animal', id=animal.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除这个动物档案吗？此操作不可恢复！')">
+                            <i class="bi bi-trash"></i> 删除
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

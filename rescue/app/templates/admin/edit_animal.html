@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{ title }}</h4>
+            </div>
+            <div class="card-body p-4">
+                <!-- 如果是编辑模式，Action留空提交给当前URL；如果是添加，提交给add路由 -->
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">昵称 <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" value="{{ animal.name if animal else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">物种</label>
+                            <select name="species" class="form-select">
+                                <option value="cat" {% if animal and animal.species == 'cat' %}selected{% endif %}>猫</option>
+                                <option value="dog" {% if animal and animal.species == 'dog' %}selected{% endif %}>狗</option>
+                                <option value="other" {% if animal and animal.species == 'other' %}selected{% endif %}>其他</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">性别</label>
+                            <select name="gender" class="form-select">
+                                <option value="公" {% if animal and animal.gender == '公' %}selected{% endif %}>公</option>
+                                <option value="母" {% if animal and animal.gender == '母' %}selected{% endif %}>母</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">年龄</label>
+                            <input type="text" name="age" class="form-control" value="{{ animal.age if animal else '' }}" placeholder="如：2岁">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">状态</label>
+                            <select name="status" class="form-select">
+                                <option value="rescue" {% if animal and animal.status == 'rescue' %}selected{% endif %}>救助中</option>
+                                <option value="adoptable" {% if animal and animal.status == 'adoptable' %}selected{% endif %}>待领养</option>
+                                <option value="adopted" {% if animal and animal.status == 'adopted' %}selected{% endif %}>已领养</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">健康状况</label>
+                        <input type="text" name="health_status" class="form-control" value="{{ animal.health_status if animal else '健康，已绝育，已免疫' }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">详细介绍与故事</label>
+                        <textarea name="description" class="form-control" rows="6" required>{{ animal.description if animal else '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">上传照片</label>
+                        <input type="file" name="image" class="form-control">
+                        {% if animal and animal.image_file %}
+                            <div class="form-text">当前图片: {{ animal.image_file }} (不上传则不修改)</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">保存提交</button>
+                        <a href="{{ url_for('admin.manage_animals') }}" class="btn btn-light">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

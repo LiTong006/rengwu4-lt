@@ -1,0 +1,85 @@
+:root {
+    --primary-color: #FF8E6E;  /* 温暖的珊瑚橙 */
+    --secondary-color: #FFF5F0; /* 浅米色背景 */
+    --text-dark: #4A4A4A;       /* 深灰文字，比纯黑柔和 */
+    --text-light: #888888;
+    --radius: 15px;             /* 圆角统一 */
+    --shadow: 0 10px 20px rgba(255, 142, 110, 0.15);
+}
+
+body {
+    background-color: var(--secondary-color);
+    font-family: "Microsoft YaHei", sans-serif;
+    color: var(--text-dark);
+}
+
+/* 导航栏 */
+.navbar {
+    background-color: #fff !important;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+    padding: 15px 0;
+}
+.navbar-brand {
+    color: var(--primary-color) !important;
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+.nav-link {
+    color: var(--text-dark) !important;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+.nav-link:hover {
+    color: var(--primary-color) !important;
+}
+
+/* 卡片通用样式 */
+.card {
+    border: none;
+    border-radius: var(--radius);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    overflow: hidden;
+}
+.card:hover {
+    transform: translateY(-5px); /* 鼠标悬停上浮 */
+    box-shadow: var(--shadow);
+}
+
+/* 按钮样式 */
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    border-radius: 50px; /* 胶囊按钮 */
+    padding: 8px 25px;
+    font-weight: bold;
+}
+.btn-primary:hover {
+    background-color: #ff7a50;
+    border-color: #ff7a50;
+}
+.btn-outline-primary {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+    border-radius: 50px;
+}
+.btn-outline-primary:hover {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+/* 首页 Hero 区域 */
+.hero-section {
+    background: linear-gradient(135deg, #fff 0%, #fff0ea 100%);
+    border-radius: 30px;
+    padding: 60px 40px;
+    margin-bottom: 40px;
+}
+
+/* 详情页标签 */
+.badge-custom {
+    background-color: #FFECB3;
+    color: #FF8F00;
+    padding: 5px 10px;
+    border-radius: 10px;
+}

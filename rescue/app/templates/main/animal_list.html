@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="text-center mb-5">
+    <h2 class="fw-bold">领养中心</h2>
+    <p class="text-muted">这里有 {{ animals|length }} 位小天使正在等待与你相遇</p>
+
+    <!-- 筛选按钮组 -->
+    <div class="btn-group shadow-sm rounded-pill mt-3" role="group">
+        <a href="{{ url_for('main.animal_list') }}" class="btn btn-outline-primary px-4 {% if not request.args.get('species') %}active{% endif %}">全部</a>
+        <a href="{{ url_for('main.animal_list', species='cat') }}" class="btn btn-outline-primary px-4 {% if request.args.get('species') == 'cat' %}active{% endif %}">🐱 喵星人</a>
+        <a href="{{ url_for('main.animal_list', species='dog') }}" class="btn btn-outline-primary px-4 {% if request.args.get('species') == 'dog' %}active{% endif %}">🐶 汪星人</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for animal in animals %}
+    <div class="col-lg-3 col-md-4 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm">
+            <!-- 左上角状态标 -->
+            <div class="position-absolute top-0 start-0 m-2">
+                {% if animal.status == 'adoptable' %}
+                    <span class="badge bg-success bg-opacity-75">待领养</span>
+                {% elif animal.status == 'adopted' %}
+                    <span class="badge bg-secondary">已领养</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark">救助中</span>
+                {% endif %}
+            </div>
+
+            {% if animal.image_file %}
+                <img src="{{ url_for('static', filename='uploads/' + animal.image_file) }}" class="card-img-top" style="height: 200px; object-fit: cover;">
+            {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 200px;">暂无图片</div>
+            {% endif %}
+
+            <div class="card-body">
+                <h5 class="card-title fw-bold">{{ animal.name }}</h5>
+                <p class="card-text small text-muted mb-2">
+                    {{ animal.species }} | {{ animal.age }} | {{ animal.gender }}
+                </p>
+                <a href="{{ url_for('main.animal_detail', id=animal.id) }}" class="btn btn-sm btn-primary w-100 rounded-pill">
+                    详情
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center text-muted py-5">
+        没有找到符合条件的动物。
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

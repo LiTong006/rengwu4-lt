@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4">领养申请审核</h2>
+<div class="table-responsive card p-3 shadow-sm">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>申请人</th>
+                <th>申请动物</th>
+                <th>申请理由</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in apps %}
+            <tr>
+                <td>
+                    {{ app.applicant.username }}<br>
+                    <small class="text-muted">{{ app.apply_time.strftime('%Y-%m-%d') }}</small>
+                </td>
+                <td>{{ app.animal.name }}</td>
+                <td style="max-width: 300px;">
+                    <div class="text-truncate" title="{{ app.reason }}">{{ app.reason }}</div>
+                </td>
+                <td>
+                    {% if app.status == 'submitted' %}
+                        <span class="badge bg-warning text-dark">待审核</span>
+                    {% elif app.status == 'approved' %}
+                        <span class="badge bg-success">已通过</span>
+                    {% elif app.status == 'rejected' %}
+                        <span class="badge bg-danger">已驳回</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if app.status == 'submitted' %}
+                        <a href="{{ url_for('admin.process_application', id=app.id, action='approve') }}" class="btn btn-sm btn-success" onclick="return confirm('确定通过吗？动物状态将变为已领养。')">通过</a>
+                        <a href="{{ url_for('admin.process_application', id=app.id, action='reject') }}" class="btn btn-sm btn-outline-danger">驳回</a>
+                    {% else %}
+                        <span class="text-muted">已归档</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center py-4">暂无申请记录</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

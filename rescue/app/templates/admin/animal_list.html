@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>待领养的小可爱们</h2>
+    <div>
+        <a href="{{ url_for('main.animal_list', species='cat') }}" class="btn btn-outline-primary">只看猫</a>
+        <a href="{{ url_for('main.animal_list', species='dog') }}" class="btn btn-outline-warning">只看狗</a>
+        <a href="{{ url_for('main.animal_list') }}" class="btn btn-secondary">全部</a>
+    </div>
+</div>
+<div class="row">
+    {% for animal in animals %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <!-- 图片路径需要注意，这里假设存在 static/uploads/ -->
+            <img src="{{ url_for('static', filename='uploads/' + animal.image_file) }}" class="card-img-top" style="height:200px; object-fit:cover;">
+            <div class="card-body">
+                <h5 class="card-title">{{ animal.name }} <span class="badge bg-info">{{ animal.species }}</span></h5>
+                <p class="card-text text-muted">{{ animal.status }} | {{ animal.age }}</p>
+                <a href="{{ url_for('main.animal_detail', id=animal.id) }}" class="btn btn-success w-100">查看详情</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

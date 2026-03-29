@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- 1. Hero 区域：温馨的欢迎语 -->
+<div class="hero-section text-center position-relative overflow-hidden shadow-sm" style="background: linear-gradient(120deg, #ffecd2 0%, #fcb69f 100%); border-radius: 20px; padding: 80px 20px;">
+    <div class="container position-relative z-index-1">
+        <h1 class="display-4 fw-bold text-white text-shadow mb-3" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">
+            带我回家，好吗？
+        </h1>
+        <p class="lead text-white mb-4" style="font-weight: 500; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">
+            每一个生命都值得被温柔以待。在这里，寻找你命中注定的那个它。
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('main.animal_list') }}" class="btn btn-light btn-lg text-primary fw-bold px-5 rounded-pill shadow">
+                <i class="bi bi-heart-fill me-2"></i> 我要领养
+            </a>
+            <a href="{{ url_for('main.donate') }}" class="btn btn-outline-light btn-lg fw-bold px-5 rounded-pill">
+                <i class="bi bi-gift me-2"></i> 爱心捐赠
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 2. 数据统计条：增加信任感 -->
+<div class="row text-center mb-5 mt-n4 justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm py-3 mt-n5 mx-auto" style="width: 90%; border-radius: 15px; top: -30px; position: relative; background: rgba(255,255,255,0.95);">
+            <div class="row align-items-center">
+                <div class="col-6 border-end">
+                    <h2 class="fw-bold text-primary mb-0">{{ stats.saved }}</h2>
+                    <small class="text-muted">累计救助 (只)</small>
+                </div>
+                <div class="col-6">
+                    <h2 class="fw-bold text-success mb-0">{{ stats.adopted }}</h2>
+                    <small class="text-muted">找到新家 (只)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. 动物展示区 -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold text-dark border-start border-5 border-primary ps-3">
+        正在等待家的它们
+    </h3>
+    <a href="{{ url_for('main.animal_list') }}" class="text-decoration-none text-muted hover-link">
+        查看全部 <i class="bi bi-arrow-right"></i>
+    </a>
+</div>
+
+<div class="row g-4">
+    {% for animal in animals %}
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm animal-card">
+            <!-- 图片区域 -->
+            <div class="position-relative">
+                {% if animal.image_file %}
+                    <img src="{{ url_for('static', filename='uploads/' + animal.image_file) }}" class="card-img-top" alt="{{ animal.name }}" style="height: 250px; object-fit: cover;">
+                {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center text-muted" style="height: 250px;">
+                        <span>暂无照片</span>
+                    </div>
+                {% endif %}
+
+                <!-- 状态标签 -->
+                <span class="position-absolute top-0 end-0 m-3 badge bg-white text-dark shadow-sm rounded-pill px-3 py-2">
+                    {% if animal.species == 'cat' %} 🐱 猫咪
+                    {% elif animal.species == 'dog' %} 🐶 狗狗
+                    {% else %} 🐾 其他 {% endif %}
+                </span>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="card-body text-center p-4">
+                <h4 class="card-title fw-bold text-dark mb-1">{{ animal.name }}</h4>
+                <p class="text-muted small mb-3">
+                    {{ animal.age }} · {{ animal.gender }} · {{ animal.health_status }}
+                </p>
+                <p class="card-text text-secondary text-truncate" style="max-width: 100%;">
+                    {{ animal.description }}
+                </p>
+                <a href="{{ url_for('main.animal_detail', id=animal.id) }}" class="btn btn-outline-primary rounded-pill w-100 mt-2 stretched-link">
+                    看看我 <i class="bi bi-arrow-right-short"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+        <div class="text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+            暂时没有待领养的动物，这也许是个好消息！
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    /* 仅针对首页的微调 CSS */
+    .animal-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .animal-card:hover {
+        transform: translateY(-10px); /* 悬停上浮效果 */
+        box-shadow: 0 15px 30px rgba(255, 142, 110, 0.2) !important;
+    }
+    .hover-link:hover {
+        color: var(--primary-color) !important;
+    }
+</style>
+{% endblock %}

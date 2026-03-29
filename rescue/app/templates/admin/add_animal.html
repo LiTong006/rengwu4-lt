@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-dark text-white">录入动物档案</div>
+            <div class="card-body">
+                <!-- 注意：上传文件必须加 enctype="multipart/form-data" -->
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="row mb-3">
+                        <div class="col">
+                            <label class="form-label">昵称</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="col">
+                            <label class="form-label">物种</label>
+                            <select name="species" class="form-select">
+                                <option value="cat">猫</option>
+                                <option value="dog">狗</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">照片</label>
+                        <input type="file" name="image" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">当前状态</label>
+                        <select name="status" class="form-select">
+                            <option value="rescue">救助中</option>
+                            <option value="adoptable" selected>待领养</option>
+                            <option value="adopted">已领养</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">详细描述</label>
+                        <textarea name="description" class="form-control" rows="5"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">发布档案</button>
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">返回</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

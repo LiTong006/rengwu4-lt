@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold">后台管理仪表盘</h2>
+        <p class="text-muted">欢迎，管理员 {{ current_user.username }}</p>
+    </div>
+    <div>
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">返回前台</a>
+    </div>
+</div>
+
+<!-- 1. 核心数据卡片 -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white h-100 shadow-sm">
+            <div class="card-body">
+                <h6>待审核申请</h6>
+                <h2 class="fw-bold display-5">{{ stats.pending_apps }}</h2>
+                <a href="{{ url_for('admin.applications') }}" class="text-white text-decoration-none stretched-link">去处理 &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white h-100 shadow-sm">
+            <div class="card-body">
+                <h6>待领养动物</h6>
+                <h2 class="fw-bold display-5">{{ stats.adoptable_count }}</h2>
+                <a href="{{ url_for('admin.manage_animals') }}" class="text-white text-decoration-none stretched-link">管理档案 &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white h-100 shadow-sm">
+            <div class="card-body">
+                <h6>注册用户</h6>
+                <h2 class="fw-bold display-5">{{ stats.user_count }}</h2>
+                <a href="{{ url_for('admin.users') }}" class="text-white text-decoration-none stretched-link">查看列表 &rarr;</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark h-100 shadow-sm">
+            <div class="card-body">
+                <h6>文章公告</h6>
+                <h2 class="fw-bold display-5">{{ stats.post_count }}</h2>
+                <a href="{{ url_for('admin.manage_posts') }}" class="text-dark text-decoration-none stretched-link">内容管理 &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. 快捷操作与待办 -->
+<div class="row">
+    <!-- 左侧：待办事项 -->
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-list-task text-primary"></i> 待审核申请 (最新5条)
+            </div>
+            <div class="list-group list-group-flush">
+                {% for app in recent_apps %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-bold">{{ app.applicant.username }}</span> 申请领养
+                        <span class="badge bg-info text-dark">{{ app.animal.name }}</span>
+                        <br>
+                        <small class="text-muted">{{ app.apply_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                    <a href="{{ url_for('admin.applications') }}" class="btn btn-sm btn-outline-primary rounded-pill">审核</a>
+                </div>
+                {% else %}
+                <div class="list-group-item text-center text-muted py-4">
+                    目前没有待审核的申请，工作完成得太棒了！
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：功能菜单 -->
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-grid text-primary"></i> 快速操作
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="{{ url_for('admin.add_animal') }}" class="list-group-item list-group-item-action py-3">
+                    <i class="bi bi-plus-circle-fill text-success me-2"></i> 发布新动物
+                </a>
+                <a href="{{ url_for('admin.add_post') }}" class="list-group-item list-group-item-action py-3">
+                    <i class="bi bi-megaphone-fill text-warning me-2"></i> 发布新公告
+                </a>
+                <a href="{{ url_for('admin.manage_animals') }}" class="list-group-item list-group-item-action py-3">
+                    <i class="bi bi-pencil-square text-primary me-2"></i> 维护动物信息
+                </a>
+                <a href="{{ url_for('admin.users') }}" class="list-group-item list-group-item-action py-3">
+                    <i class="bi bi-people-fill text-info me-2"></i> 用户管理
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
